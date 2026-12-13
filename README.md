@@ -1,17 +1,17 @@
-# Miliastra `.gil` Toolkit
+# 千星奇域 `.gil` 存档读写工具包
 
-A DSH skill + zero-dependency Python toolkit for reading, inspecting, and safely modifying **Miliastra Wonderland (千星奇域) `.gil` level save files**.
+一个 DSH skill + 零依赖 Python 工具集，用于**读取、检查和安全修改千星奇域（Miliastra Wonderland）的 `.gil` 关卡存档**。
 
-`.gil` is a Protobuf container with a custom 20-byte header. The format has no official documentation; everything here is from byte-level reverse engineering. The toolkit lets you:
+`.gil` 是带 20 字节自定义头的 Protobuf 容器，没有官方文档；本项目的所有格式结论都来自逐字节逆向实测。它能做到：
 
-- Inspect a save: container header, top-level fields, embedded Lua script, node graphs.
-- Extract or replace the embedded Lua script — **byte-for-byte safe** (everything except the script is copied verbatim).
-- Dump node-graph coordinates.
-- Hard-verify any binary edit: container validity, field sequence, and that only allowed fields changed.
+- **查看存档**：容器头、顶层字段、内嵌 Lua 脚本、节点图。
+- **提取 / 替换内嵌脚本** —— **逐字节安全**（脚本之外的一切原样照抄）。
+- **导出节点图坐标**。
+- **硬校验任意二进制改动**：容器合法性、字段序列、是否只有目标字段发生变化。
 
-## Install into DSH
+## 安装到 DSH
 
-Copy the whole directory into `~/.dsh/skills/qianxing-gil-io/`:
+把整个目录拷到 `~/.dsh/skills/qianxing-gil-io/`：
 
 ```
 ~/.dsh/skills/qianxing-gil-io/
@@ -23,33 +23,39 @@ Copy the whole directory into `~/.dsh/skills/qianxing-gil-io/`:
     └── verify_gil.py
 ```
 
-DSH scans only the first level under `skills/`, so the directory name must be `qianxing-gil-io`. No lock file or symlink is needed. On Windows, use `python` (not `python3`, which can be a WindowsApps stub).
+DSH 只扫描 `skills/` 下的第一层目录，所以目录名必须是 `qianxing-gil-io`。不需要锁文件或符号链接。Windows 上请用 `python`（`python3` 在部分环境是 WindowsApps 桩程序）。
 
-## Usage
+## 用法
 
 ```powershell
-# Inspect
+# 查看
 python scripts/gil.py info LEVEL.gil
 python scripts/gil.py graphs LEVEL.gil --out reports
 python scripts/gil.py script LEVEL.gil --out embedded.lua
 
-# Replace the embedded script (safe)
+# 替换内嵌脚本（安全）
 Copy-Item LEVEL.gil BASE.gil
 python scripts/gil.py setscript BASE.gil new.lua -o LEVEL.gil
 python scripts/verify_gil.py BASE.gil LEVEL.gil
-python scripts/gil.py script LEVEL.gil --out _check.lua   # hash must equal new.lua
+python scripts/gil.py script LEVEL.gil --out _check.lua   # hash 应与 new.lua 相同
 ```
 
-`verify_gil.py` allows field 50 (script) by default; pass `--allow <n> ...` for other fields, e.g. `--allow 10` for node graphs.
+`verify_gil.py` 默认放行 field 50（脚本）；其他字段用 `--allow <编号> ...`，例如节点图用 `--allow 10`。
 
-## Golden rules
+## 铁律
 
-1. **Back up first.** Binary edits are irreversible.
-2. **Change only the target field.** Everything else must be byte-identical to BASE.
-3. **Always verify.** An unverified `.gil` is not a finished edit.
-4. **Absolute-offset discipline.** When writing nested fixed32 coordinates, use the field's `absContentStart`, never `contentStart + start`.
-5. **BASE must be the pre-edit copy of this same file**, not another project's snapshot.
+1. **先备份**。二进制改动不可逆。
+2. **只改目标字段**。其余字节必须与 BASE 完全一致。
+3. **改完必校验**。没通过校验的 `.gil` 不算改完。
+4. **绝对偏移纪律**。回写嵌套 fixed32 坐标时用字段的 `absContentStart`，绝不用 `contentStart + start`。
+5. **BASE 必须是这份文件改前的副本**，不能拿别的工程快照。
 
-## License
+## 与编辑器 / 模拟器的分工
 
-MIT — see [LICENSE](LICENSE).
+- 脚本替换、坐标整理、字段级审计 → 用本工具包，快且可验证。
+- 节点连线、引脚、信号参数等可视化配置 → 用编辑器，避免手改二进制出错。
+- 模拟器里验证脚本改动需要 **stop → load → start**（`load` 只更新工程快照，不重建运行中的 Worker）。
+
+## 许可
+
+MIT —— 见 [LICENSE](LICENSE)。
